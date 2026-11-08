@@ -1,0 +1,8 @@
+[
+  {"capability":"code","source":"Next.js single page app (sessions, documents, journal entries, open items, statements, settings)","outcome":"migrate","status":"done","next_action":"none"},
+  {"capability":"schema","source":"IndexedDB in browser (sessions, documents, settings)","outcome":"keep in-browser storage as in source","status":"done","next_action":"none"},
+  {"capability":"records","source":"user's browser IndexedDB","outcome":"use Settings export/import snapshot","status":"pending","next_action":"user exports snapshot in old app and imports it in new app"},
+  {"capability":"auth","source":"none","outcome":"none","status":"n/a","next_action":"none"},
+  {"capability":"external providers","source":"n8n webhooks (analyze, resolve)","outcome":"preserve","status":"preserved","next_action":"live run by user"},
+  {"capability":"secrets","source":"none","outcome":"none","status":"n/a","next_action":"none"}
+]
