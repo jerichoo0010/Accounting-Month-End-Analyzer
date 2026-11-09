@@ -492,9 +492,7 @@ export function DocumentsTab({ session }: { session: CloseSession }) {
             <div>
               <p className="font-medium text-foreground">Analyze Documents</p>
               <p className="text-sm text-muted-foreground">
-                {submitting || isProcessing
-                  ? 'Waiting for n8n to finish. Long analyses can take several minutes; keep this page open.'
-                  : 'Sends your files to the n8n workflow and returns proposed adjusting entries.'}
+                Sends your files to the n8n workflow and returns proposed adjusting entries.
               </p>
             </div>
           </div>

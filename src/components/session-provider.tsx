@@ -10,8 +10,6 @@ import React, {
 } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { verifyItemDecision } from '@/lib/item-resolution.functions';
-import { relayAnalyzePacket } from '@/lib/analyze-relay.functions';
-import { getAnalysisJob } from '@/lib/analysis-jobs.functions';
 import { resolutionStateKey } from '@/lib/item-resolution';
 import {
   clearAllData,
@@ -135,8 +133,6 @@ export function useSession(): SessionContextValue {
 
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const verifyDecision = useServerFn(verifyItemDecision);
-  const relayAnalysis = useServerFn(relayAnalyzePacket);
-  const checkAnalysisJob = useServerFn(getAnalysisJob);
   const [sessions, setSessions] = useState<CloseSession[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
@@ -297,7 +293,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
           previousFinancialStatements: args.previousFinancialStatements,
           additionalDocuments: args.additionalDocuments,
           timeoutMs: settings.requestTimeoutMs,
-        }, relayAnalysis, checkAnalysisJob);
+        });
 
         const entries = recomputeEntryImpacts(
           result.proposedJournalEntries,
@@ -324,9 +320,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       } catch (err) {
         const message =
           err instanceof WebhookTimeoutError
-            ? err.message
+            ? `The analysis request timed out. Check the webhook URL in Settings and that the n8n workflow is running. (${err.message})`
             : err instanceof WebhookError
-              ? err.message
+              ? `Webhook request failed (status ${err.status}). Verify the webhook URL in Settings. ${err.body ? 'Response: ' + err.body.slice(0, 200) : ''}`
               : err instanceof Error
                 ? `Analysis failed: ${err.message}`
                 : 'Analysis failed due to an unknown error.';
@@ -342,7 +338,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         throw err;
       }
     },
-    [refreshSessions, settings, storeFilesForSession, relayAnalysis, checkAnalysisJob],
+    [refreshSessions, settings, storeFilesForSession],
   );
 
   const createSession = useCallback(

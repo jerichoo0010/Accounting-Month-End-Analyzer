@@ -14,5 +14,3 @@
 - [x] Trace ingestion, persistence, counters, badges, and approval guards.
 - [x] Correct explicit mapping and repair imported statuses while preserving audited decisions and entry data.
 - [x] Verify nine unresolved items, two active payroll blockers, deduplication, and resolution persistence with tests and a browser-imported fixture; original user-browser session is inaccessible here and repairs automatically when loaded there.- [x] Improve income statement/balance sheet: configurable grouping, YTD-basis tracking, Net Fixed Assets, Total Liabilities, three-way categorized deduped warnings; tested with fixtures.
-
-- [ ] Long-running n8n analysis: n8n replies right away, then posts results back to the app; the app waits for them

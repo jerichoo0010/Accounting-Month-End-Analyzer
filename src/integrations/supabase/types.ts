@@ -14,42 +14,7 @@ export type Database = {
   }
   public: {
     Tables: {
-      analysis_jobs: {
-        Row: {
-          callback_token_hash: string
-          close_session_id: string
-          completed_at: string | null
-          created_at: string
-          error_message: string | null
-          id: string
-          read_token_hash: string
-          result: Json | null
-          status: string
-        }
-        Insert: {
-          callback_token_hash: string
-          close_session_id: string
-          completed_at?: string | null
-          created_at?: string
-          error_message?: string | null
-          id?: string
-          read_token_hash: string
-          result?: Json | null
-          status?: string
-        }
-        Update: {
-          callback_token_hash?: string
-          close_session_id?: string
-          completed_at?: string | null
-          created_at?: string
-          error_message?: string | null
-          id?: string
-          read_token_hash?: string
-          result?: Json | null
-          status?: string
-        }
-        Relationships: []
-      }
+      [_ in never]: never
     }
     Views: {
       [_ in never]: never
