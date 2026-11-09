@@ -166,7 +166,7 @@ export function SettingsPage() {
                 onChange={(e) =>
                   setDraft({
                     ...draft,
-                    requestTimeoutMs: Number(e.target.value) || 120000,
+                    requestTimeoutMs: Number(e.target.value) || 520000,
                   })
                 }
               />

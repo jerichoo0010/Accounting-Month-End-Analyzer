@@ -32,12 +32,21 @@ interface CloseFlowDB extends DBSchema {
 }
 
 const SETTINGS_KEY = 'app-settings';
+export const DEFAULT_REQUEST_TIMEOUT_MS = 520000;
+const LEGACY_DEFAULT_TIMEOUT_MS = 120000;
+
+/** Saved settings still on the old 2-minute default move to the current default. */
+export function upgradeSettings(settings: AppSettings): AppSettings {
+  return settings.requestTimeoutMs === LEGACY_DEFAULT_TIMEOUT_MS
+    ? { ...settings, requestTimeoutMs: DEFAULT_REQUEST_TIMEOUT_MS }
+    : settings;
+}
 
 export const DEFAULT_SETTINGS: AppSettings = {
   analyzeWebhookUrl: 'https://kiaitest.app.n8n.cloud/webhook/month-end-analyze-packet',
   resolveWebhookUrl: 'https://kiaitest.app.n8n.cloud/webhook/month-end-resolve-item',
   currency: 'USD',
-  requestTimeoutMs: 120000,
+  requestTimeoutMs: DEFAULT_REQUEST_TIMEOUT_MS,
 };
 
 let dbPromise: Promise<IDBPDatabase<CloseFlowDB>> | null = null;
@@ -150,7 +159,10 @@ export async function getDocument(id: string): Promise<UploadedDocument | undefi
 export async function getSettings(): Promise<AppSettings> {
   const db = await getDB();
   const stored = await db.get('settings', SETTINGS_KEY);
-  return stored ?? DEFAULT_SETTINGS;
+  if (!stored) return DEFAULT_SETTINGS;
+  const upgraded = upgradeSettings(stored);
+  if (upgraded !== stored) await db.put('settings', upgraded, SETTINGS_KEY);
+  return upgraded;
 }
 
 export async function putSettings(settings: AppSettings): Promise<void> {

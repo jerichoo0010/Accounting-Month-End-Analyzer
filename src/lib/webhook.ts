@@ -80,7 +80,7 @@ export async function analyzePacket(
   const res = await fetchWithTimeout(
     args.url,
     { method: 'POST', body: form },
-    args.timeoutMs ?? 120000,
+    args.timeoutMs ?? 520000,
   );
   if (!res.ok) {
     const body = await res.text().catch(() => '');
