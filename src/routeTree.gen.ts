@@ -10,33 +10,44 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiPublicAnalysisCallbackJobIdRouteImport } from './routes/api/public/analysis-callback.$jobId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicAnalysisCallbackJobIdRoute =
+  ApiPublicAnalysisCallbackJobIdRouteImport.update({
+    id: '/api/public/analysis-callback/$jobId',
+    path: '/api/public/analysis-callback/$jobId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/public/analysis-callback/$jobId': typeof ApiPublicAnalysisCallbackJobIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/public/analysis-callback/$jobId': typeof ApiPublicAnalysisCallbackJobIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/public/analysis-callback/$jobId': typeof ApiPublicAnalysisCallbackJobIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/api/public/analysis-callback/$jobId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/api/public/analysis-callback/$jobId'
+  id: '__root__' | '/' | '/api/public/analysis-callback/$jobId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiPublicAnalysisCallbackJobIdRoute: typeof ApiPublicAnalysisCallbackJobIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +59,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/analysis-callback/$jobId': {
+      id: '/api/public/analysis-callback/$jobId'
+      path: '/api/public/analysis-callback/$jobId'
+      fullPath: '/api/public/analysis-callback/$jobId'
+      preLoaderRoute: typeof ApiPublicAnalysisCallbackJobIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiPublicAnalysisCallbackJobIdRoute: ApiPublicAnalysisCallbackJobIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

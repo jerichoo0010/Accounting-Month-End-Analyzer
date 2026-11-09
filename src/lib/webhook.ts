@@ -6,6 +6,7 @@ import type {
 } from './types';
 import { normalizeProcessingResult } from './normalize';
 import { relayFailureMessage, type AnalyzeRelayResult } from './analyze-relay';
+import { ANALYSIS_POLL_INTERVAL_MS, isFullAnalysisResult, type AnalysisJobStatus } from './analysis-jobs';
 
 export class WebhookError extends Error {
   status: number;
@@ -62,13 +63,40 @@ export interface AnalyzePacketArgs {
 }
 
 export type AnalyzeRelay = (opts: { data: FormData }) => Promise<AnalyzeRelayResult>;
+export type AnalysisJobCheck = (opts: { data: { jobId: string; readToken: string } }) => Promise<AnalysisJobStatus>;
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Wait for n8n to post results to the job's return address, up to the configured timeout. */
+async function waitForJobResult(job: { id: string; readToken: string }, check: AnalysisJobCheck, deadline: number, timeoutMs: number): Promise<unknown> {
+  let failures = 0;
+  while (Date.now() < deadline) {
+    await sleep(ANALYSIS_POLL_INTERVAL_MS);
+    let status: AnalysisJobStatus;
+    try {
+      status = await check({ data: { jobId: job.id, readToken: job.readToken } });
+      failures = 0;
+    } catch (err) {
+      if (++failures >= 5) throw err;
+      continue;
+    }
+    if (status.status === 'completed') return status.result;
+    if (status.status === 'failed') throw new WebhookError(`The n8n workflow reported a failure: ${status.error}`, 0, status.error);
+    if (status.status === 'missing') throw new WebhookError('The app lost track of this analysis run. Start the analysis again.', 0, '');
+  }
+  throw new WebhookTimeoutError(
+    `n8n started the analysis but did not send results within ${Math.round(timeoutMs / 1000)} seconds. Check the run in n8n and that its last step posts to callbackUrl, or raise the Request Timeout in Settings.`,
+  );
+}
 
 /** Send uploaded files to the n8n analyze webhook via the app's server and return the structured result. */
 export async function analyzePacket(
   args: AnalyzePacketArgs,
   relay: AnalyzeRelay,
+  checkJob: AnalysisJobCheck,
 ): Promise<ProcessingResult> {
   const timeoutMs = args.timeoutMs ?? 520000;
+  const deadline = Date.now() + timeoutMs;
   const form = new FormData();
   form.append('webhookUrl', args.url);
   form.append('timeoutMs', String(timeoutMs));
@@ -109,7 +137,17 @@ export async function analyzePacket(
       result.body,
     );
   }
-  return validateProcessingResult(json, args.closeSessionId);
+  if (isFullAnalysisResult(json)) return validateProcessingResult(json, args.closeSessionId);
+  if (!result.job) {
+    throw new WebhookError(
+      'n8n replied without the analysis results, and the app could not create a return address for them. Try again.',
+      result.status,
+      result.body,
+    );
+  }
+  // n8n acknowledged the run; its final step posts the results to callbackUrl.
+  const posted = await waitForJobResult(result.job, checkJob, deadline, timeoutMs);
+  return validateProcessingResult(posted, args.closeSessionId);
 }
 
 /** Validate and normalize the webhook response into a ProcessingResult. */

@@ -11,6 +11,7 @@ import React, {
 import { useServerFn } from '@tanstack/react-start';
 import { verifyItemDecision } from '@/lib/item-resolution.functions';
 import { relayAnalyzePacket } from '@/lib/analyze-relay.functions';
+import { getAnalysisJob } from '@/lib/analysis-jobs.functions';
 import { resolutionStateKey } from '@/lib/item-resolution';
 import {
   clearAllData,
@@ -135,6 +136,7 @@ export function useSession(): SessionContextValue {
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const verifyDecision = useServerFn(verifyItemDecision);
   const relayAnalysis = useServerFn(relayAnalyzePacket);
+  const checkAnalysisJob = useServerFn(getAnalysisJob);
   const [sessions, setSessions] = useState<CloseSession[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
@@ -295,7 +297,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
           previousFinancialStatements: args.previousFinancialStatements,
           additionalDocuments: args.additionalDocuments,
           timeoutMs: settings.requestTimeoutMs,
-        }, relayAnalysis);
+        }, relayAnalysis, checkAnalysisJob);
 
         const entries = recomputeEntryImpacts(
           result.proposedJournalEntries,
@@ -322,7 +324,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       } catch (err) {
         const message =
           err instanceof WebhookTimeoutError
-            ? `The analysis request timed out. Check the webhook URL in Settings and that the n8n workflow is running. (${err.message})`
+            ? err.message
             : err instanceof WebhookError
               ? err.message
               : err instanceof Error
@@ -340,7 +342,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         throw err;
       }
     },
-    [refreshSessions, settings, storeFilesForSession, relayAnalysis],
+    [refreshSessions, settings, storeFilesForSession, relayAnalysis, checkAnalysisJob],
   );
 
   const createSession = useCallback(

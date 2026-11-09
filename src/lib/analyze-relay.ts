@@ -4,7 +4,7 @@ export const MIN_RELAY_TIMEOUT_MS = 10000;
 export const MAX_RELAY_TIMEOUT_MS = 900000;
 
 export type AnalyzeRelayResult =
-  | { ok: true; status: number; body: string; elapsedMs: number }
+  | { ok: true; status: number; body: string; elapsedMs: number; job: { id: string; readToken: string } | null }
   | { ok: false; kind: 'config' | 'timeout' | 'network'; message: string; elapsedMs: number }
   | { ok: false; kind: 'http'; status: number; body: string; elapsedMs: number };
 
