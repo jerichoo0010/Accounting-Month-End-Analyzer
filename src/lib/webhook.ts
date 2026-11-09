@@ -5,6 +5,7 @@ import type {
   ResolveItemResponse,
 } from './types';
 import { normalizeProcessingResult } from './normalize';
+import { relayFailureMessage, type AnalyzeRelayResult } from './analyze-relay';
 
 export class WebhookError extends Error {
   status: number;
@@ -60,45 +61,52 @@ export interface AnalyzePacketArgs {
   timeoutMs?: number;
 }
 
-/** Send uploaded files to the n8n analyze webhook and return the structured result. */
+export type AnalyzeRelay = (opts: { data: FormData }) => Promise<AnalyzeRelayResult>;
+
+/** Send uploaded files to the n8n analyze webhook via the app's server and return the structured result. */
 export async function analyzePacket(
   args: AnalyzePacketArgs,
+  relay: AnalyzeRelay,
 ): Promise<ProcessingResult> {
+  const timeoutMs = args.timeoutMs ?? 520000;
   const form = new FormData();
+  form.append('webhookUrl', args.url);
+  form.append('timeoutMs', String(timeoutMs));
   form.append('closeSessionId', args.closeSessionId);
   form.append('companyName', args.companyName);
   form.append('accountingPeriod', args.accountingPeriod);
   form.append('monthEndWorkbook', args.monthEndWorkbook);
   form.append('supportingDocuments', args.supportingDocuments);
   form.append('previousFinancialStatements', args.previousFinancialStatements);
-  if (args.additionalDocuments && args.additionalDocuments.length > 0) {
-    for (const f of args.additionalDocuments) {
-      form.append('additionalDocuments', f);
-    }
-  }
-  // Intentionally do NOT set Content-Type - the browser sets the multipart boundary.
-  const res = await fetchWithTimeout(
-    args.url,
-    { method: 'POST', body: form },
-    args.timeoutMs ?? 520000,
-  );
-  if (!res.ok) {
-    const body = await res.text().catch(() => '');
+  for (const f of args.additionalDocuments ?? []) form.append('additionalDocuments', f);
+
+  // The server enforces the timeout; the browser waits a little longer so the server's answer wins.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const result = await Promise.race([
+    relay({ data: form }),
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(
+        () => reject(new WebhookTimeoutError(`Request timed out after ${timeoutMs}ms`)),
+        timeoutMs + 15000,
+      );
+    }),
+  ]).finally(() => clearTimeout(timer));
+
+  if (!result.ok) {
     throw new WebhookError(
-      `Webhook returned status ${res.status}`,
-      res.status,
-      body,
+      relayFailureMessage(result),
+      result.kind === 'http' ? result.status : 0,
+      result.kind === 'http' ? result.body : '',
     );
   }
-  const text = await res.text();
   let json: unknown;
   try {
-    json = JSON.parse(text);
+    json = JSON.parse(result.body);
   } catch {
     throw new WebhookError(
-      'Webhook returned a non-JSON response',
-      res.status,
-      text,
+      `n8n replied, but not with JSON. Check the Respond to Webhook node returns JSON. n8n said: ${result.body.trim().slice(0, 200) || '(empty reply)'}`,
+      result.status,
+      result.body,
     );
   }
   return validateProcessingResult(json, args.closeSessionId);

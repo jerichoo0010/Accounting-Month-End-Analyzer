@@ -42,3 +42,4 @@ use the editor.
 - Statement classification rules live in src/lib/account-classification.ts (subgroup metadata first, then name rules; loans need maturity metadata) so grouping stays configurable and per-session.
 - Report-only accountant configuration overrides source presentation rules and is atomically audited in IndexedDB; company mappings carry forward without mutating accounting records.
 - Deterministic reconciliation consumes explicitly unit-labeled original sourceChecks, never AI arithmetic; unavailable source contracts fail verification and preserve raw findings.
+- Analysis uploads reach n8n only through the analyze relay server function, which forwards solely to public HTTPS n8n /webhook/ paths; browsers cannot read n8n error replies cross-site, and the URL check keeps the relay from reaching arbitrary hosts.
