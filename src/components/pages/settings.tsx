@@ -36,6 +36,21 @@ import type { AppSettings } from '@/lib/types';
 
 const CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD', 'AUD'];
 
+const TIMEOUT_PRESETS = [
+  { ms: 120000, label: '2 min' },
+  { ms: 300000, label: '5 min' },
+  { ms: 600000, label: '10 min' },
+  { ms: 900000, label: '15 min' },
+];
+
+function formatTimeout(ms: number) {
+  const minutes = ms / 60000;
+  if (!Number.isFinite(minutes) || minutes <= 0) return '—';
+  return minutes < 1
+    ? `${Math.round(ms / 1000)} seconds`
+    : `${Number.isInteger(minutes) ? minutes : minutes.toFixed(1)} minutes`;
+}
+
 export function SettingsPage() {
   const { settings, saveSettings, exportData, clearAll, importData } = useSession();
   const { goHome } = useAppNavigation();
@@ -155,7 +170,7 @@ export function SettingsPage() {
                 Optional. Used for AI follow-up on flagged items. Manual resolution works without it.
               </p>
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-1.5 rounded-lg border border-border bg-muted/40 p-3">
               <Label htmlFor="timeout">Request Timeout (ms)</Label>
               <Input
                 id="timeout"
@@ -170,8 +185,28 @@ export function SettingsPage() {
                   })
                 }
               />
+              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                {TIMEOUT_PRESETS.map((preset) => (
+                  <Button
+                    key={preset.ms}
+                    type="button"
+                    size="sm"
+                    variant={draft.requestTimeoutMs === preset.ms ? 'secondary' : 'outline'}
+                    className="h-7 px-2.5 text-xs"
+                    onClick={() =>
+                      setDraft({ ...draft, requestTimeoutMs: preset.ms })
+                    }
+                  >
+                    {preset.label}
+                  </Button>
+                ))}
+              </div>
               <p className="text-xs text-muted-foreground">
-                How long to wait for the webhook before timing out.
+                How long to wait for the webhook before timing out — currently{' '}
+                <span className="font-medium text-foreground">
+                  {formatTimeout(draft.requestTimeoutMs)}
+                </span>
+                . Raise this if your n8n workflow takes longer than that to finish.
               </p>
             </div>
           </CardContent>

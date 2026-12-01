@@ -37,7 +37,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   analyzeWebhookUrl: 'https://kiaitest.app.n8n.cloud/webhook/month-end-analyze-packet',
   resolveWebhookUrl: 'https://kiaitest.app.n8n.cloud/webhook/month-end-resolve-item',
   currency: 'USD',
-  requestTimeoutMs: 120000,
+  requestTimeoutMs: 300000,
 };
 
 let dbPromise: Promise<IDBPDatabase<CloseFlowDB>> | null = null;
