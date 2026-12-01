@@ -188,7 +188,7 @@ const EMPTY_SLOTS: UploadSlot[] = [
 ];
 
 export function DocumentsTab({ session }: { session: CloseSession }) {
-  const { runAnalysis, error, settings, getDocuments, clearError } = useSession();
+  const { runAnalysis, error, settings, getDocuments, clearError, analysisProgress } = useSession();
   const { setTab } = useAppNavigation();
   const [slots, setSlots] = useState<UploadSlot[]>(EMPTY_SLOTS);
   const [additional, setAdditional] = useState<File[]>([]);
@@ -324,9 +324,15 @@ export function DocumentsTab({ session }: { session: CloseSession }) {
         <div className="flex items-center gap-3 rounded-lg border border-blue-200 bg-blue-50/50 px-4 py-3 text-sm">
           <Loader2 className="h-5 w-5 animate-spin text-blue-600" />
           <div>
-            <p className="font-medium text-blue-900">Processing documents with AI…</p>
+            <p className="font-medium text-blue-900">
+              {analysisProgress?.phase === 'polling'
+                ? 'Workflow running in n8n — checking back for results…'
+                : 'Processing documents with AI…'}
+            </p>
             <p className="text-blue-700">
-              Files have been saved locally and sent to the webhook. This may take a minute.
+              {analysisProgress?.phase === 'polling'
+                ? `Files were received by n8n. Checking every few seconds (${Math.max(1, Math.round(analysisProgress.elapsedMs / 1000))}s elapsed).`
+                : 'Files have been saved locally and sent to the webhook. This may take a few minutes.'}
             </p>
           </div>
         </div>

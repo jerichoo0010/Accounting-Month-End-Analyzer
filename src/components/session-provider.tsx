@@ -10,6 +10,10 @@ import React, {
 } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { verifyItemDecision } from '@/lib/item-resolution.functions';
+import {
+  createAnalysisJob,
+  getAnalysisJobStatus,
+} from '@/lib/analysis-jobs.functions';
 import { resolutionStateKey } from '@/lib/item-resolution';
 import {
   clearAllData,
@@ -28,8 +32,10 @@ import {
 } from '@/lib/db';
 import {
   analyzePacket,
+  buildAnalysisCallbackUrl,
   WebhookError,
   WebhookTimeoutError,
+  type AnalysisProgress,
 } from '@/lib/webhook';
 import { approvalBlockers, repairLegacyResult } from '@/lib/normalize';
 import { preserveFlaggedItemDecisions } from '@/lib/flagged-items';
@@ -80,6 +86,7 @@ export interface SessionContextValue {
   settings: AppSettings;
   loaded: boolean;
   error: string | null;
+  analysisProgress: AnalysisProgress | null;
   // Session selection
   selectSession: (id: string | null) => void;
   // New close - one-shot (kept for backward compat)
@@ -133,11 +140,14 @@ export function useSession(): SessionContextValue {
 
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const verifyDecision = useServerFn(verifyItemDecision);
+  const startAnalysisJob = useServerFn(createAnalysisJob);
+  const checkAnalysisJob = useServerFn(getAnalysisJobStatus);
   const [sessions, setSessions] = useState<CloseSession[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [analysisProgress, setAnalysisProgress] = useState<AnalysisProgress | null>(null);
   const activeSessionIdRef = useRef(activeSessionId);
   const itemWritesRef = useRef<Promise<void>>(Promise.resolve());
   activeSessionIdRef.current = activeSessionId;
@@ -283,6 +293,23 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       await refreshSessions();
 
       try {
+        let jobHandle:
+          | { jobId: string; callbackUrl: string; callbackToken: string; readToken: string }
+          | undefined;
+        try {
+          const created = await startAnalysisJob({
+            data: { closeSessionId: session.id },
+          });
+          jobHandle = {
+            jobId: created.jobId,
+            callbackUrl: buildAnalysisCallbackUrl(window.location.origin, created.jobId),
+            callbackToken: created.callbackToken,
+            readToken: created.readToken,
+          };
+        } catch (jobErr) {
+          console.warn('Could not create async analysis job; falling back to direct webhook:', jobErr);
+        }
+
         const result: ProcessingResult = await analyzePacket({
           url: settings.analyzeWebhookUrl,
           closeSessionId: session.id,
@@ -293,6 +320,14 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
           previousFinancialStatements: args.previousFinancialStatements,
           additionalDocuments: args.additionalDocuments,
           timeoutMs: settings.requestTimeoutMs,
+          ...(jobHandle
+            ? {
+                job: jobHandle,
+                pollJob: (jobId: string, readToken: string) =>
+                  checkAnalysisJob({ data: { jobId, readToken } }),
+              }
+            : {}),
+          onProgress: (progress) => setAnalysisProgress(progress),
         });
 
         const entries = recomputeEntryImpacts(
@@ -336,9 +371,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         await refreshSessions();
         setError(message);
         throw err;
+      } finally {
+        setAnalysisProgress(null);
       }
     },
-    [refreshSessions, settings, storeFilesForSession],
+    [checkAnalysisJob, refreshSessions, settings, startAnalysisJob, storeFilesForSession],
   );
 
   const createSession = useCallback(
@@ -642,6 +679,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     settings,
     loaded,
     error,
+    analysisProgress,
     selectSession,
     analyzeDocuments,
     createSession,

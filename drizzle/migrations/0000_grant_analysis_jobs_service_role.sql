@@ -1,0 +1,1 @@
+GRANT ALL ON public.analysis_jobs TO service_role;
