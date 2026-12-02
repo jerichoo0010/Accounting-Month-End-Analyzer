@@ -58,7 +58,10 @@ export function buildAnalysisCallbackUrl(origin: string, jobId: string): string 
     if (
       parsed.hostname === 'localhost' ||
       parsed.hostname === '127.0.0.1' ||
-      parsed.hostname.startsWith('id-preview--')
+      parsed.hostname.startsWith('id-preview--') ||
+      parsed.hostname.startsWith('preview--') ||
+      parsed.hostname === 'lovableproject.com' ||
+      parsed.hostname.endsWith('.lovableproject.com')
     ) {
       base = PUBLISHED_ORIGIN;
     }

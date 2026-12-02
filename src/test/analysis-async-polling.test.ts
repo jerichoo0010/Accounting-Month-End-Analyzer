@@ -43,6 +43,14 @@ describe('async analysis check-back flow', () => {
       'https://brightstart-creative-spark.lovable.app/api/public/analysis-callback?jobId=job-123',
     );
     expect(
+      buildAnalysisCallbackUrl(
+        'https://ae9ad992-cb39-40bd-bd3b-b8c1cce10157.lovableproject.com',
+        'job-789',
+      ),
+    ).toBe(
+      'https://brightstart-creative-spark.lovable.app/api/public/analysis-callback?jobId=job-789',
+    );
+    expect(
       buildAnalysisCallbackUrl('https://custom.example.com', 'job-456'),
     ).toBe('https://custom.example.com/api/public/analysis-callback?jobId=job-456');
   });
