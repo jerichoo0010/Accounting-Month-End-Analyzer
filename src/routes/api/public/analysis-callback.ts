@@ -5,7 +5,7 @@ import type { Json } from '@/integrations/supabase/types';
 const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Callback-Token',
+  'Access-Control-Allow-Headers': 'Content-Type',
 };
 
 const uuidSchema = z.string().uuid();
@@ -30,16 +30,7 @@ export const Route = createFileRoute('/api/public/analysis-callback')({
     handlers: {
       OPTIONS: async () => new Response(null, { status: 204, headers: CORS_HEADERS }),
       POST: async ({ request }) => {
-        const [{ extractCallbackToken, sha256Hex, timingSafeEqualStr }, { supabaseAdmin }] =
-          await Promise.all([
-            import('@/lib/analysis-jobs.server'),
-            import('@/integrations/supabase/client.server'),
-          ]);
-
-        const token = extractCallbackToken(request);
-        if (!token) {
-          return jsonResponse({ error: 'Missing Authorization bearer token.' }, 401);
-        }
+        const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
 
         let parsedBody: unknown;
         try {
@@ -65,7 +56,7 @@ export const Route = createFileRoute('/api/public/analysis-callback')({
 
         const { data: job, error: fetchError } = await supabaseAdmin
           .from('analysis_jobs')
-          .select('id, status, callback_token_hash')
+          .select('id, status')
           .eq('id', jobId)
           .maybeSingle();
 
@@ -74,12 +65,10 @@ export const Route = createFileRoute('/api/public/analysis-callback')({
           return jsonResponse({ error: 'Database lookup failed.' }, 500);
         }
         if (!job) {
-          return jsonResponse({ error: 'Unauthorized.' }, 401);
+          return jsonResponse({ error: 'Analysis job not found.' }, 404);
         }
-
-        const providedHash = await sha256Hex(token);
-        if (!timingSafeEqualStr(job.callback_token_hash, providedHash)) {
-          return jsonResponse({ error: 'Unauthorized.' }, 401);
+        if (job.status !== 'pending') {
+          return jsonResponse({ error: 'Analysis job is already finalized.' }, 409);
         }
 
         const explicitError =
@@ -99,7 +88,8 @@ export const Route = createFileRoute('/api/public/analysis-callback')({
               error_message: explicitError.slice(0, 2000),
               completed_at: completedAt,
             })
-            .eq('id', jobId);
+            .eq('id', jobId)
+            .eq('status', 'pending');
 
           if (updateError) {
             console.error('Failed to record callback error:', updateError);
@@ -124,7 +114,8 @@ export const Route = createFileRoute('/api/public/analysis-callback')({
             error_message: null,
             completed_at: completedAt,
           })
-          .eq('id', jobId);
+          .eq('id', jobId)
+          .eq('status', 'pending');
 
         if (updateError) {
           console.error('Failed to save callback result:', updateError);

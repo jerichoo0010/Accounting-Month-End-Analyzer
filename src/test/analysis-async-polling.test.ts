@@ -59,7 +59,6 @@ describe('async analysis check-back flow', () => {
       job: {
         jobId: 'job-1',
         callbackUrl: 'https://brightstart-creative-spark.lovable.app/api/public/analysis-callback?jobId=job-1',
-        callbackToken: 'cb-token',
         readToken: 'read-token',
       },
       pollJob,
@@ -87,7 +86,6 @@ describe('async analysis check-back flow', () => {
       job: {
         jobId: 'job-2',
         callbackUrl: 'https://brightstart-creative-spark.lovable.app/api/public/analysis-callback?jobId=job-2',
-        callbackToken: 'cb-token-2',
         readToken: 'read-token-2',
       },
       pollJob,
@@ -103,7 +101,7 @@ describe('async analysis check-back flow', () => {
 
     const sentForm = fetchMock.mock.calls[0]?.[1]?.body as FormData;
     expect(sentForm.get('jobId')).toBe('job-2');
-    expect(sentForm.get('callbackToken')).toBe('cb-token-2');
+    expect(sentForm.get('callbackToken')).toBeNull();
     expect(sentForm.get('callbackUrl')).toContain('/api/public/analysis-callback?jobId=job-2');
   });
 
@@ -123,7 +121,6 @@ describe('async analysis check-back flow', () => {
         job: {
           jobId: 'job-3',
           callbackUrl: 'https://brightstart-creative-spark.lovable.app/api/public/analysis-callback?jobId=job-3',
-          callbackToken: 'cb-token-3',
           readToken: 'read-token-3',
         },
         pollJob,
@@ -148,7 +145,6 @@ describe('async analysis check-back flow', () => {
         job: {
           jobId: 'job-4',
           callbackUrl: 'https://brightstart-creative-spark.lovable.app/api/public/analysis-callback?jobId=job-4',
-          callbackToken: 'cb-token-4',
           readToken: 'read-token-4',
         },
         pollJob,

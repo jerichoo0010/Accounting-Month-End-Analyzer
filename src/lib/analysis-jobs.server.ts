@@ -32,15 +32,3 @@ export function timingSafeEqualStr(a: string, b: string): boolean {
   }
   return diff === 0;
 }
-
-/** Extract bearer token from Authorization header or X-Callback-Token header. */
-export function extractCallbackToken(request: Request): string | null {
-  const auth = request.headers.get('authorization');
-  if (auth) {
-    const match = /^Bearer\s+(.+)$/i.exec(auth.trim());
-    if (match?.[1]) return match[1].trim();
-  }
-  const alt = request.headers.get('x-callback-token');
-  if (alt && alt.trim()) return alt.trim();
-  return null;
-}

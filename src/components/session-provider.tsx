@@ -294,7 +294,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
       try {
         let jobHandle:
-          | { jobId: string; callbackUrl: string; callbackToken: string; readToken: string }
+          | { jobId: string; callbackUrl: string; readToken: string }
           | undefined;
         try {
           const created = await startAnalysisJob({
@@ -303,7 +303,6 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
           jobHandle = {
             jobId: created.jobId,
             callbackUrl: buildAnalysisCallbackUrl(window.location.origin, created.jobId),
-            callbackToken: created.callbackToken,
             readToken: created.readToken,
           };
         } catch (jobErr) {

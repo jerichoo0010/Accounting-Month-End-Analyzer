@@ -71,7 +71,6 @@ export function buildAnalysisCallbackUrl(origin: string, jobId: string): string 
 export interface AnalysisJobHandle {
   jobId: string;
   callbackUrl: string;
-  callbackToken: string;
   readToken: string;
 }
 
@@ -142,7 +141,6 @@ export async function analyzePacket(
   if (args.job) {
     form.append('jobId', args.job.jobId);
     form.append('callbackUrl', args.job.callbackUrl);
-    form.append('callbackToken', args.job.callbackToken);
   }
   // Intentionally do NOT set Content-Type - the browser sets the multipart boundary.
   const res = await fetchWithTimeout(

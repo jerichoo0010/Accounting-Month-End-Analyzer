@@ -12,7 +12,6 @@ const getJobStatusSchema = z.object({
 
 export interface CreatedAnalysisJob {
   jobId: string;
-  callbackToken: string;
   readToken: string;
 }
 
@@ -31,18 +30,14 @@ export const createAnalysisJob = createServerFn({ method: 'POST' })
       import('@/integrations/supabase/client.server'),
     ]);
 
-    const callbackToken = generateSecretToken();
     const readToken = generateSecretToken();
-    const [callbackTokenHash, readTokenHash] = await Promise.all([
-      sha256Hex(callbackToken),
-      sha256Hex(readToken),
-    ]);
+    const readTokenHash = await sha256Hex(readToken);
 
     const { data: row, error } = await supabaseAdmin
       .from('analysis_jobs')
       .insert({
         close_session_id: data.closeSessionId,
-        callback_token_hash: callbackTokenHash,
+        callback_token_hash: '',
         read_token_hash: readTokenHash,
         status: 'pending',
       })
@@ -56,7 +51,6 @@ export const createAnalysisJob = createServerFn({ method: 'POST' })
 
     return {
       jobId: row.id,
-      callbackToken,
       readToken,
     };
   });
